@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 
 from gateway.api.routes.chat import router as chat_router
+from gateway.api.routes.control_ext import router as control_ext_router
 from gateway.api.routes.health import router as health_router
 from gateway.api.routes.hooks import router as hooks_router
 from gateway.api.routes.internal import router as internal_router
@@ -17,6 +18,7 @@ app.include_router(models_router)
 app.include_router(health_router)
 app.include_router(internal_router)
 app.include_router(hooks_router)
+app.include_router(control_ext_router)
 
 
 @app.get("/")

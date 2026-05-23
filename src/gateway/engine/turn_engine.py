@@ -9,8 +9,11 @@ from gateway.domain.state_machine import SessionStateMachine
 from gateway.events.types import FinalMessage, TurnCompleted, TurnFailed, TurnStarted
 
 if TYPE_CHECKING:
+    from collections.abc import AsyncIterator
+
     from gateway.domain.session import Session
     from gateway.events.bus import EventBus
+    from gateway.events.types import BaseEvent
     from gateway.transport.base import ClaudeTransport
 
 
@@ -84,6 +87,64 @@ class TurnEngine:
             TurnCompleted(session_id=session.id, turn_id=turn_id)
         )
         return TurnResult(turn_id=turn_id, content=final_content)
+
+    def execute_streaming(
+        self,
+        *,
+        session: Session,
+        content: str,
+        transport: ClaudeTransport,
+    ) -> AsyncIterator[BaseEvent]:
+        """Execute a turn, yielding events as they arrive from the transport.
+
+        Unlike ``execute`` which waits for the final result, this method
+        yields each event as it is received, enabling real-time streaming
+        to clients.
+        """
+        return self._execute_streaming_impl(
+            session=session, content=content, transport=transport
+        )
+
+    async def _execute_streaming_impl(
+        self,
+        *,
+        session: Session,
+        content: str,
+        transport: ClaudeTransport,
+    ) -> AsyncIterator[BaseEvent]:
+        turn_id = f"turn-{uuid.uuid4().hex[:8]}"
+
+        session.state = SessionStateMachine.transition(
+            session, "turn_started"
+        )
+        started = TurnStarted(session_id=session.id, turn_id=turn_id)
+        await self._bus.publish(started)
+        yield started
+
+        try:
+            await transport.send_turn(turn_id, content)
+            async for event in transport.receive_events(turn_id):
+                await self._bus.publish(event)
+                yield event
+        except Exception as exc:
+            session.state = SessionStateMachine.transition(
+                session, "turn_completed"
+            )
+            failed = TurnFailed(
+                session_id=session.id,
+                turn_id=turn_id,
+                error=str(exc),
+            )
+            await self._bus.publish(failed)
+            yield failed
+            return
+
+        session.state = SessionStateMachine.transition(
+            session, "turn_completed"
+        )
+        completed = TurnCompleted(session_id=session.id, turn_id=turn_id)
+        await self._bus.publish(completed)
+        yield completed
 
     async def _receive_with_timeout(
         self,
