@@ -31,6 +31,7 @@ _SESSION_TRANSITIONS: dict[
         "timeout": SessionState.DIRTY,
         "fatal_error": SessionState.FAILED,
         "turn_failed": SessionState.READY,
+        "tool_call": SessionState.WAITING_FOR_TOOL_RESULT,
     },
     SessionState.WAITING_FOR_TOOL_RESULT: {
         "tool_result": SessionState.BUSY,

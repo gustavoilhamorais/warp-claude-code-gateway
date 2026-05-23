@@ -30,6 +30,10 @@ def _require_internal_token(
     token = auth.removeprefix("Bearer ")
     if not settings.internal_token or token != settings.internal_token:
         raise HTTPException(status_code=403, detail="Invalid token")
+    if settings.api_token and token == settings.api_token:
+        raise HTTPException(
+            status_code=403, detail="Public token not allowed"
+        )
 
 
 @router.post(

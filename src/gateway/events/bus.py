@@ -16,6 +16,8 @@ class EventBus:
         self._closed = False
 
     async def publish(self, event: BaseEvent) -> None:
+        if self._closed:
+            return
         for queue in self._subscribers:
             await queue.put(event)
 
