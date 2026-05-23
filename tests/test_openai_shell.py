@@ -56,16 +56,15 @@ async def test_chat_completions_rejects_wrong_token(
     assert resp.status_code == 403
 
 
-async def test_chat_completions_returns_501(client: AsyncClient):
+async def test_chat_completions_returns_200(client: AsyncClient):
     resp = await client.post(
         "/v1/chat/completions",
         json=_valid_chat_payload(),
         headers=_auth_header(),
     )
-    assert resp.status_code == 501
+    assert resp.status_code == 200
     body = resp.json()
-    assert "error" in body
-    assert body["error"]["type"] == "not_implemented"
+    assert body["object"] == "chat.completion"
 
 
 async def test_chat_completions_rejects_invalid_payload(
@@ -89,7 +88,7 @@ async def test_chat_completions_tolerates_extra_fields(
         json=payload,
         headers=_auth_header(),
     )
-    assert resp.status_code == 501
+    assert resp.status_code == 200
 
 
 async def test_models_endpoint(client: AsyncClient):
