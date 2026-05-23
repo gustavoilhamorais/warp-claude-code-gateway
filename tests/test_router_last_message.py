@@ -1,7 +1,6 @@
 """Tests for session router with last-message match (ISL-100)."""
 
 from gateway.compat.types import TurnInput, TurnMessage
-from gateway.domain.session import Session, SessionState
 from gateway.persistence.memory import InMemoryStore
 from gateway.routing.router import SessionRouter
 
