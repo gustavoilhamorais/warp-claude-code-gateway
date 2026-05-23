@@ -1,5 +1,8 @@
 from fastapi import FastAPI
 
+from gateway.api.routes.chat import router as chat_router
+from gateway.api.routes.health import router as health_router
+from gateway.api.routes.models import router as models_router
 from gateway.config import Settings
 from gateway.logging import setup_logging
 
@@ -7,6 +10,9 @@ settings = Settings()
 setup_logging(level=settings.log_level)
 
 app = FastAPI(title="warp-claude-code-gateway", version="0.1.0")
+app.include_router(chat_router)
+app.include_router(models_router)
+app.include_router(health_router)
 
 
 @app.get("/")
