@@ -8,8 +8,6 @@ from __future__ import annotations
 
 import json
 
-import pytest
-
 
 def test_permission_policy_from_bundle_integration():
     """PermissionPolicy bundles integrate with PreToolUseEnforcer."""
@@ -31,7 +29,7 @@ def test_permission_policy_from_bundle_integration():
 
 def test_intent_parse_validate_enforce_pipeline():
     """Full pipeline: parse -> validate -> enforce."""
-    from gateway.tools.intent import ToolIntent, parse_tool_calls, validate_intent
+    from gateway.tools.intent import parse_tool_calls, validate_intent
     from gateway.tools.permissions import PermissionPolicy
     from gateway.tools.pre_tool_use import PreToolUseEnforcer, ToolDecision
 
@@ -104,7 +102,7 @@ def test_mvp_policy_with_outbound_conversion():
 
 def test_inbound_to_outbound_roundtrip():
     """Tool results can be parsed from OpenAI format and injected back."""
-    from gateway.tools.inbound import ToolResult, extract_tool_results
+    from gateway.tools.inbound import extract_tool_results
     from gateway.tools.renderer import render_tool_result
 
     messages: list[dict[str, object]] = [
@@ -188,17 +186,15 @@ def test_renderer_blocked_and_error_messages():
 
 async def test_continuation_loop_integration():
     """Continuation loop integrates permissions, events, and transport."""
-    from collections.abc import AsyncIterator
-
     from gateway.engine.continuation import ContinuationLoop
-    from gateway.events.types import BaseEvent, FinalMessage, TurnCompleted
+    from gateway.events.types import FinalMessage, TurnCompleted
     from gateway.tools.permissions import PermissionPolicy
 
     class InlineTransport:
         async def send_turn(self, turn_id: str, content: str) -> None:
             pass
 
-        async def receive_events(self, turn_id: str) -> AsyncIterator[BaseEvent]:
+        async def receive_events(self, turn_id: str):  # type: ignore[no-untyped-def]
             yield FinalMessage(session_id="s1", turn_id=turn_id, content="Answer")
             yield TurnCompleted(session_id="s1", turn_id=turn_id)
 
