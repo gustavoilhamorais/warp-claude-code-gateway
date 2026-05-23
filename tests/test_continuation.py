@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-import asyncio
-from collections.abc import AsyncIterator
-from unittest.mock import AsyncMock
-
-import pytest
+from typing import TYPE_CHECKING
 
 from gateway.events.types import BaseEvent, FinalMessage, ToolCallIntention, TurnCompleted
+
+if TYPE_CHECKING:
+    from collections.abc import AsyncIterator
 
 
 class FakeTransport:
@@ -31,7 +30,7 @@ class FakeTransport:
 
 
 async def test_continuation_loop_no_tool_calls():
-    from gateway.tools.continuation import ContinuationLoop
+    from gateway.engine.continuation import ContinuationLoop
     from gateway.tools.permissions import PermissionPolicy
 
     policy = PermissionPolicy(allow=["*"], deny=[])
@@ -52,7 +51,7 @@ async def test_continuation_loop_no_tool_calls():
 
 
 async def test_continuation_loop_with_tool_call_and_result():
-    from gateway.tools.continuation import ContinuationLoop
+    from gateway.engine.continuation import ContinuationLoop
     from gateway.tools.permissions import PermissionPolicy
 
     policy = PermissionPolicy(allow=["*"], deny=[])
@@ -80,7 +79,7 @@ async def test_continuation_loop_with_tool_call_and_result():
 
 
 async def test_continuation_loop_max_iterations():
-    from gateway.tools.continuation import ContinuationLoop
+    from gateway.engine.continuation import ContinuationLoop
     from gateway.tools.permissions import PermissionPolicy
 
     policy = PermissionPolicy(allow=["*"], deny=[])
@@ -106,7 +105,7 @@ async def test_continuation_loop_max_iterations():
 
 
 async def test_continuation_loop_denied_tool():
-    from gateway.tools.continuation import ContinuationLoop
+    from gateway.engine.continuation import ContinuationLoop
     from gateway.tools.permissions import PermissionPolicy
 
     # Policy that denies bash

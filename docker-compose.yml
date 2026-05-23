@@ -1,0 +1,17 @@
+services:
+  gateway:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      - GATEWAY_HOST=0.0.0.0
+      - GATEWAY_PORT=8000
+      - GATEWAY_API_TOKEN=${GATEWAY_API_TOKEN:-}
+      - GATEWAY_INTERNAL_TOKEN=${GATEWAY_INTERNAL_TOKEN:-}
+      - GATEWAY_LOG_LEVEL=INFO
+    volumes:
+      - claude-config:/root/.claude
+    restart: unless-stopped
+
+volumes:
+  claude-config:
