@@ -14,8 +14,40 @@ import aiosqlite
 
 from gateway.domain.session import Session, SessionState
 from gateway.domain.turn import Turn, TurnState
+from gateway.events import types as event_types
 from gateway.events.types import BaseEvent
 from gateway.persistence.base import PersistenceBackend
+
+_EVENT_TYPE_MAP: dict[str, type[BaseEvent]] = {
+    cls.__name__: cls
+    for cls in (
+        event_types.SessionStarted, event_types.SessionReady,
+        event_types.SessionBusy, event_types.TurnStarted,
+        event_types.TextDelta, event_types.FinalMessage,
+        event_types.ToolCallIntention, event_types.ToolCallValidated,
+        event_types.ToolResultReceived, event_types.InternalToolBlocked,
+        event_types.TurnCompleted, event_types.TurnFailed,
+        event_types.Timeout, event_types.Cancellation,
+        event_types.SessionDirty, event_types.SessionEnded,
+        event_types.ResetExecuted,
+    )
+}
+
+
+def _reconstruct_event(
+    *, event_type: str, session_id: str, turn_id: str,
+    payload: dict[str, object],
+) -> BaseEvent:
+    cls = _EVENT_TYPE_MAP.get(event_type, BaseEvent)
+    kwargs: dict[str, object] = {
+        "session_id": session_id, "turn_id": turn_id,
+    }
+    for field_name in ("text", "content", "error", "reason",
+                       "tool_name", "tool_input", "approved",
+                       "result"):
+        if field_name in payload:
+            kwargs[field_name] = payload[field_name]
+    return cls(**kwargs)  # type: ignore[arg-type]
 
 _FORBIDDEN_KEYS = re.compile(r"api_key|authorization|token", re.IGNORECASE)
 
@@ -267,11 +299,16 @@ class SQLiteStore(PersistenceBackend):
         rows = await cursor.fetchall()
         results: list[BaseEvent] = []
         for row in rows:
-            event = BaseEvent(
+            event_type = str(row[2])
+            payload: dict[str, object] = (
+                json.loads(str(row[4])) if row[4] else {}
+            )
+            event = _reconstruct_event(
+                event_type=event_type,
                 session_id=str(row[1]),
                 turn_id=str(row[0]),
+                payload=payload,
             )
-            event.event_type = str(row[2])
             event.timestamp = datetime.fromisoformat(str(row[3]))
             results.append(event)
         return results

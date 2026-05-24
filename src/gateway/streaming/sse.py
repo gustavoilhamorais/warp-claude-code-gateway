@@ -53,13 +53,16 @@ def render_sse_event(event: BaseEvent) -> str:
         return render_sse(chunk)
 
     if isinstance(event, FinalMessage):
+        delta: dict[str, object] = {}
+        if event.content:
+            delta["content"] = event.content
         chunk = {
             "id": event.turn_id,
             "object": "chat.completion.chunk",
             "choices": [
                 {
                     "index": 0,
-                    "delta": {},
+                    "delta": delta,
                     "finish_reason": "stop",
                 }
             ],
