@@ -1,11 +1,13 @@
 """Permission policy module for tool access control (ISL-109).
 
-Provides allow/deny rules for tools with wildcard support.
-Deny rules always override allow rules.
+Provides allow/deny rules for tools with glob/wildcard pattern support
+and case-insensitive matching. Deny rules always override allow rules.
+When no allow rules match, the tool is denied by default.
 """
 
 from __future__ import annotations
 
+import fnmatch
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
@@ -68,8 +70,15 @@ class PermissionPolicy:
 
     @staticmethod
     def _matches(tool_name: str, rules: list[str]) -> bool:
-        """Check if a tool name matches any rule in the list."""
-        return any(rule == "*" or rule == tool_name for rule in rules)
+        """Check if a tool name matches any rule in the list.
+
+        Supports glob patterns (e.g. 'shell*', 'mcp.*') and
+        case-insensitive matching.
+        """
+        tool_lower = tool_name.lower()
+        return any(
+            fnmatch.fnmatch(tool_lower, rule.lower()) for rule in rules
+        )
 
     @classmethod
     def from_bundle(cls, bundle_name: str) -> PermissionPolicy:
